@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sparkles Detergents | Freshness Delivered</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+        
+        body { font-family: 'Poppins', sans-serif; scroll-behavior: smooth; }
+        
+        /* Custom S-Shape Logo CSS */
+        .logo-s {
+            width: 40px;
+            height: 40px;
+            position: relative;
+        }
+        .s-top, .s-bottom {
+            width: 100%;
+            height: 50%;
+            border: 4px solid #2563eb; /* Blue-600 */
+            position: absolute;
+            left: 0;
+        }
+        .s-top {
+            top: 0;
+            border-radius: 20px 20px 0 20px;
+            border-bottom: none;
+        }
+        .s-bottom {
+            bottom: 0;
+            border-radius: 0 20px 20px 20px;
+            border-top: none;
+        }
+
+        /* Animations */
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .cart-slide { transition: transform 0.3s ease-in-out; }
+        .cart-hidden { transform: translateX(100%); }
+        .cart-visible { transform: translateX(0); }
+
+        /* Receipt Print Styles */
+        @media print {
+            body * { visibility: hidden; }
+            #receipt-modal, #receipt-modal * { visibility: visible; }
+            #receipt-modal { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 20px; box-shadow: none; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 relative">
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 bg-white/90 backdrop-blur-md shadow-sm transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <!-- Logo -->
+                <div class="flex items-center cursor-pointer" onclick="router('home')">
+                    <div class="logo-s mr-3">
+                        <div class="s-top"></div>
+                        <div class="s-bottom"></div>
+                    </div>
+                    <span class="text-2xl font-bold text-blue-900 tracking-tight">Sparkles</span>
+                </div>
+
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex space-x-8 items-center">
+                    <a onclick="router('home')" class="cursor-pointer hover:text-blue-600 font-medium transition">Home</a>
+                    <a onclick="router('detergents')" class="cursor-pointer hover:text-blue-600 font-medium transition">Detergents</a>
+                    <a onclick="router('about')" class="cursor-pointer hover:text-blue-600 font-medium transition">About</a>
+                    <a onclick="router('contact')" class="cursor-pointer hover:text-blue-600 font-medium transition">Contact</a>
+                </div>
+
+                <!-- Icons -->
+                <div class="flex items-center space-x-4">
+                    <button onclick="toggleCart()" class="relative p-2 hover:bg-blue-50 rounded-full transition">
+                        <i class="fas fa-shopping-cart text-xl text-blue-900"></i>
+                        <span id="cart-count" class="absolute top-0 right-0 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center transform scale-0 transition-transform duration-200">0</span>
+                    </button>
+                    <button onclick="toggleAuthModal()" class="p-2 hover:bg-blue-50 rounded-full transition" title="Login/Register">
+                        <i class="fas fa-user text-xl text-blue-900"></i>
+                    </button>
+                    <!-- Mobile Menu Button -->
+                    <button class="md:hidden p-2" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')">
+                        <i class="fas fa-bars text-xl text-blue-900"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t">
+            <a onclick="router('home')" class="block px-4 py-2 hover:bg-blue-50">Home</a>
+            <a onclick="router('detergents')" class="block px-4 py-2 hover:bg-blue-50">Detergents</a>
+            <a onclick="router('about')" class="block px-4 py-2 hover:bg-blue-50">About</a>
+            <a onclick="router('contact')" class="block px-4 py-2 hover:bg-blue-50">Contact</a>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main id="app" class="pt-20 min-h-screen pb-20">
+        <!-- Views will be injected here via JS -->
+    </main>
+
+    <!-- Floating Navigation Arrows -->
+    <div class="fixed bottom-8 right-8 flex flex-col space-y-2 z-40 no-print">
+        <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="bg-blue-600 text-white p-3 rounded-full shadow-lg hover:bg-blue-700 transition transform hover:scale-110">
+            <i class="fas fa-arrow-up"></i>
+        </button>
+        <button onclick="window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'})" class="bg-blue-600 text-white p-3 rounded-full shadow-lg hover:bg-blue-700 transition transform hover:scale-110">
+            <i class="fas fa-arrow-down"></i>
+        </button>
+    </div>
+
+    <!-- Cart Drawer -->
+    <div id="cart-overlay" onclick="toggleCart()" class="fixed inset-0 bg-black/50 z-50 hidden transition-opacity opacity-0"></div>
+    <div id="cart-drawer" class="fixed top-0 right-0 h-full w-full sm:w-96 bg-white z-50 shadow-2xl cart-slide cart-hidden flex flex-col">
+        <div class="p-6 border-b flex justify-between items-center bg-blue-900 text-white">
+            <h2 class="text-xl font-bold">Your Cart</h2>
+            <button onclick="toggleCart()" class="hover:text-gray-300"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        <div id="cart-items" class="flex-1 overflow-y-auto p-6 space-y-4">
+            <!-- Cart Items Injected Here -->
+            <div class="text-center text-gray-500 mt-10">Your cart is empty</div>
+        </div>
+        <div class="p-6 border-t bg-gray-50">
+            <div class="flex justify-between mb-4 text-lg font-bold text-blue-900">
+                <span>Total:</span>
+                <span id="cart-total">Ksh 0</span>
+            </div>
+            <button onclick="initiateCheckout()" class="w-full bg-green-600 text-white py-3 rounded-lg font-bold hover:bg-green-700 transition shadow-lg flex justify-center items-center gap-2">
+                <i class="fas fa-wallet"></i> Pay with M-Pesa
+            </button>
+            <button onclick="window.print()" class="w-full mt-2 bg-gray-200 text-gray-700 py-2 rounded-lg font-semibold hover:bg-gray-300 transition text-sm">
+                Print Receipt
+            </button>
+        </div>
+    </div>
+
+    <!-- Product Detail Modal -->
+    <div id="product-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl transform transition-all scale-95 opacity-0" id="product-modal-content">
+            <div class="grid md:grid-cols-2">
+                <div class="h-64 md:h-auto bg-gray-100 flex items-center justify-center p-6">
+                    <img id="modal-img" src="" class="max-h-full object-contain drop-shadow-lg">
+                </div>
+                <div class="p-8 flex flex-col justify-center">
+                    <div class="flex justify-between items-start">
+                        <h2 id="modal-title" class="text-3xl font-bold text-blue-900 mb-2"></h2>
+                        <button onclick="closeProductModal()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times text-2xl"></i></button>
+                    </div>
+                    <p id="modal-price" class="text-2xl text-green-600 font-bold mb-4"></p>
+                    <p id="modal-desc" class="text-gray-600 mb-6 leading-relaxed"></p>
+                    
+                    <div class="space-y-3">
+                        <div class="flex items-center gap-2 text-sm text-gray-500">
+                            <i class="fas fa-check-circle text-blue-500"></i> 5 Litres Container
+                        </div>
+                        <div class="flex items-center gap-2 text-sm text-gray-500">
+                            <i class="fas fa-check-circle text-blue-500"></i> Free Delivery in Nairobi
+                        </div>
+                    </div>
+
+                    <button id="modal-add-btn" class="mt-8 w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition shadow-lg flex justify-center items-center gap-2">
+                        <i class="fas fa-cart-plus"></i> Add to Cart
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth Modal -->
+    <div id="auth-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl max-w-md w-full p-8 shadow-2xl relative">
+            <button onclick="toggleAuthModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600"><i class="fas fa-times text-xl"></i></button>
+            <h2 class="text-2xl font-bold text-blue-900 mb-6 text-center">Welcome to Sparkles</h2>
+            
+            <!-- Tabs -->
+            <div class="flex mb-6 border-b">
+                <button onclick="switchAuthTab('login')" id="tab-login" class="flex-1 pb-2 font-semibold text-blue-600 border-b-2 border-blue-600">Login</button>
+                <button onclick="switchAuthTab('register')" id="tab-register" class="flex-1 pb-2 font-semibold text-gray-400">Register</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" onsubmit="handleAuth(event, 'login')" class="space-y-4">
+                <input type="email" placeholder="Email Address" required class="w-full px-4 py-3 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none">
+                <input type="password" placeholder="Password" required class="w-full px-4 py-3 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none">
+                <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded-lg font-bold hover:bg-blue-700 transition">Login</button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="register-form" onsubmit="handleAuth(event, 'register')" class="space-y-4 hidden">
+                <input type="text" placeholder="Full Name" required class="w-full px-4 py-3 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none">
+                <input type="email" placeholder="Email Address" required class="w-full px-4 py-3 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none">
+                <input type="tel" placeholder="Phone Number (07...)" required class="w-full px-4 py-3 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none">
+                <input type="password" placeholder="Password" required class="w-full px-4 py-3 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none">
+                <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded-lg font-bold hover:bg-blue-700 transition">Create Account</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Receipt Modal -->
+    <div id="receipt-modal" class="fixed inset-0 bg-white z-[60] hidden overflow-y-auto">
+        <div class="max-w-md mx-auto p-8 border-2 border-dashed border-gray-300 m-4">
+            <div class="text-center mb-6">
+                <div class="flex justify-center mb-2"><div class="logo-s"><div class="s-top"></div><div class="s-bottom"></div></div></div>
+                <h1 class="text-2xl font-bold text-blue-900">Sparkles Detergents</h1>
+                <p class="text-sm text-gray-500">Nairobi, Kenya</p>
+                <p class="text-sm text-gray-500">Tel: 0759 102 078</p>
+            </div>
+            
+            <div class="border-t border-b border-gray-300 py-4 my-4">
+                <div class="flex justify-between mb-2">
+                    <span>Date:</span>
+                    <span id="receipt-date"></span>
+                </div>
+                <div class="flex justify-between mb-2">
+                    <span>Order ID:</span>
+                    <span id="receipt-id">#ORD-2023-X</span>
+                </div>
+                <div class="flex justify-between">
+                    <span>Customer:</span>
+                    <span id="receipt-customer">Guest</span>
+                </div>
+            </div>
+
+            <table class="w-full text-left mb-4">
+                <thead>
+                    <tr class="border-b">
+                        <th class="pb-2">Item</th>
+                        <th class="pb-2 text-center">Qty</th>
+                        <th class="pb-2 text-right">Price</th>
+                    </tr>
+                </thead>
+                <tbody id="receipt-items">
+                    <!-- Items -->
+                </tbody>
+            </table>
+
+            <div class="border-t border-gray-300 pt-4 flex justify-between font-bold text-lg">
+                <span>TOTAL</span>
+                <span id="receipt-total">Ksh 0</span>
+            </div>
+
+            <div class="mt-8 text-center text-sm text-gray-500">
+                <p>Payment Method: M-Pesa</p>
+                <p class="mt-2">Thank you for your business!</p>
+            </div>
+
+            <div class="mt-8 text-center no-print">
+                <button onclick="document.getElementById('receipt-modal').classList.add('hidden')" class="bg-gray-200 px-4 py-2 rounded mr-2">Close</button>
+                <button onclick="window.print()" class="bg-blue-600 text-white px-4 py-2 rounded">Print Receipt</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-blue-950 text-white pt-16 pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid md:grid-cols-4 gap-8 mb-8">
+                <div>
+                    <div class="flex items-center mb-4">
+                        <div class="logo-s mr-2" style="border-color: white;">
+                            <div class="s-top" style="border-color: white;"></div>
+                            <div class="s-bottom" style="border-color: white;"></div>
+                        </div>
+                        <span class="text-xl font-bold">Sparkles</span>
+                    </div>
+                    <p class="text-blue-200 text-sm">Premium cleaning solutions for your home and business. Quality guaranteed.</p>
+                </div>
+                <div>
+                    <h3 class="font-bold mb-4 text-lg">Quick Links</h3>
+                    <ul class="space-y-2 text-blue-200">
+                        <li><a onclick="router('home')" class="hover:text-white cursor-pointer">Home</a></li>
+                        <li><a onclick="router('detergents')" class="hover:text-white cursor-pointer">Shop</a></li>
+                        <li><a onclick="router('about')" class="hover:text-white cursor-pointer">About Us</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="font-bold mb-4 text-lg">Products</h3>
+                    <ul class="space-y-2 text-blue-200">
+                        <li>Laundry Detergent</li>
+                        <li>Shampoo & Shower Gel</li>
+                        <li>Dish Washing Liquid</li>
+                        <li>Fabric Softener</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="font-bold mb-4 text-lg">Contact Us</h3>
+                    <ul class="space-y-2 text-blue-200">
+                        <li><i class="fas fa-phone mr-2"></i> 0759 102 078</li>
+                        <li><i class="fas fa-phone mr-2"></i> 0790 669 692</li>
+                        <li><i class="fas fa-map-marker-alt mr-2"></i> Nairobi, Kenya</li>
+                        <li class="pt-2">
+                            <a href="https://wa.me/254759102078" target="_blank" class="inline-block bg-green-600 text-white px-4 py-2 rounded-full text-sm font-bold hover:bg-green-700 transition">
+                                <i class="fab fa-whatsapp mr-1"></i> Order via WhatsApp
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-blue-900 pt-8 text-center text-blue-300 text-sm">
+                &copy; 2026 Sparkles Detergents. All rights reserved.
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // --- Data & State ---
+        const products = [
+            { id: 1, name: "Liquid Laundry", price: 600, image: "images/Dofoto_20260105_151624084.jpg", desc: "Powerful stain removal for all fabrics. Gentle on hands, tough on dirt. 5 Litres.", category: "Laundry" },
+            { id: 2, name: "Hair Shampoo", price: 699, image: "images/ChatGPT Image Feb 20, 2026, 11_37_30 AM.png", desc: "Nourishing formula for silky smooth hair. Contains natural extracts. 5 Litres.", category: "Personal Care" },
+            { id: 3, name: "Shower Gel", price: 749, image: "images/Dofoto_20260106_130957947.jpg", desc: "Refreshing and moisturizing body wash. Long lasting fragrance. 5 Litres.", category: "Personal Care" },
+            { id: 4, name: "Multi-purpose Detergent", price: 549, image: "images/Dofoto_20260106_131334771.jpg", desc: "All surface cleaner for floors, tiles, and kitchen tops. 5 Litres.", category: "Household" },
+            { id: 5, name: "Dish Washing Liquid", price: 449, image: "images/Dofoto_20260105_150608139.jpg", desc: "Cuts through grease instantly. Lemon fresh scent. 5 Litres.", category: "Kitchen" },
+            { id: 6, name: "Bleach", price: 499, image: "images/Dofoto_20260105_145304900.jpg", desc: "Strong whitening and disinfecting action. 5 Litres.", category: "Laundry" },
+            { id: 7, name: "Fabric Softener", price: 900, image: "images/Dofoto_20260105_150739737.jpg", desc: "Leaves clothes soft, fluffy, and smelling amazing. 5 Litres.", category: "Laundry" }
+        ];
+
+        let cart = [];
+        let currentUser = null;
+
+        // --- Router ---
+        function router(view) {
+            const app = document.getElementById('app');
+            window.scrollTo(0,0);
+            
+            // Update Active Link
+            document.querySelectorAll('nav a').forEach(link => {
+                link.classList.remove('text-blue-600');
+                if(link.getAttribute('onclick').includes(view)) link.classList.add('text-blue-600');
+            });
+
+            switch(view) {
+                case 'home': renderHome(app); break;
+                case 'detergents': renderDetergents(app); break;
+                case 'about': renderAbout(app); break;
+                case 'contact': renderContact(app); break;
+            }
+        }
+
+        // --- Views ---
+        function renderHome(container) {
+            container.innerHTML = `
+                <!-- Hero Image Section -->
+                <div class="w-full h-auto mb-12 fade-in">
+                    <img src="images/Dofoto_20260220_111757007.jpg" 
+                         alt="Sparkles Detergents Banner" 
+                         class="w-full h-[100px] md:h-[720px] object-cover shadow-lg"
+
+                         onerror="this.src='https://placehold.co/1920x600/1e3a8a/ffffff?text=Sparkles+Detergents+Banner'">
+                </div>
+                
+                <div class="max-w-7xl mx-auto px-4 py-8">
+                    <h2 class="text-3xl font-bold text-center mb-12 text-blue-900">Featured Products</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        ${products.slice(0,3).map(p => createProductCard(p)).join('')}
+                    </div>
+                    <div class="text-center mt-12">
+                        <button onclick="router('detergents')" class="border-2 border-blue-900 text-blue-900 px-8 py-3 rounded-full font-bold hover:bg-blue-900 hover:text-white transition">View All Products</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderDetergents(container) {
+            container.innerHTML = `
+                <div class="bg-blue-900 py-12 mb-8">
+                    <div class="max-w-7xl mx-auto px-4 text-center">
+                        <h1 class="text-4xl font-bold text-white mb-4">Our Detergents</h1>
+                        <p class="text-blue-200">Professional grade cleaning supplies</p>
+                    </div>
+                </div>
+                <div class="max-w-7xl mx-auto px-4 pb-16">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                        ${products.map(p => createProductCard(p)).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderAbout(container) {
+            container.innerHTML = `
+                <div class="max-w-4xl mx-auto px-4 py-16 fade-in">
+                    <h1 class="text-4xl font-bold text-blue-900 mb-8 text-center">About Sparkles</h1>
+                    <div class="bg-white p-8 rounded-2xl shadow-lg">
+                        <p class="text-lg text-gray-600 mb-6 leading-relaxed">
+                            Sparkles Detergents was founded with a simple mission: to provide high-quality, affordable cleaning solutions to every household in Kenya. We believe that a clean home is a happy home.
+                        </p>
+                        <p class="text-lg text-gray-600 mb-6 leading-relaxed">
+                            Our products are manufactured using the latest technology and strict quality control measures. Whether you need to wash clothes, clean dishes, or scrub floors, Sparkles has the right product for you.
+                        </p>
+                        <div class="grid md:grid-cols-3 gap-6 mt-8 text-center">
+                            <div class="p-4 bg-blue-50 rounded-xl">
+                                <i class="fas fa-leaf text-4xl text-green-500 mb-2"></i>
+                                <h3 class="font-bold text-blue-900">Eco-Friendly</h3>
+                            </div>
+                            <div class="p-4 bg-blue-50 rounded-xl">
+                                <i class="fas fa-truck text-4xl text-blue-500 mb-2"></i>
+                                <h3 class="font-bold text-blue-900">Fast Delivery</h3>
+                            </div>
+                            <div class="p-4 bg-blue-50 rounded-xl">
+                                <i class="fas fa-award text-4xl text-yellow-500 mb-2"></i>
+                                <h3 class="font-bold text-blue-900">Best Quality</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderContact(container) {
+            container.innerHTML = `
+                <div class="max-w-5xl mx-auto px-4 py-16 fade-in">
+                    <h1 class="text-4xl font-bold text-blue-900 mb-12 text-center">Get in Touch</h1>
+                    <div class="grid md:grid-cols-2 gap-12">
+                        <div class="bg-white p-8 rounded-2xl shadow-lg">
+                            <form onsubmit="event.preventDefault(); alert('Message sent!');" class="space-y-4">
+                                <input type="text" placeholder="Your Name" class="w-full px-4 py-3 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none">
+                                <input type="email" placeholder="Your Email" class="w-full px-4 py-3 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none">
+                                <textarea rows="4" placeholder="Your Message" class="w-full px-4 py-3 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+                                <button class="w-full bg-blue-600 text-white py-3 rounded-lg font-bold hover:bg-blue-700 transition">Send Message</button>
+                            </form>
+                        </div>
+                        <div class="space-y-8">
+                            <div class="flex items-start space-x-4">
+                                <div class="bg-blue-100 p-4 rounded-full text-blue-600"><i class="fas fa-phone text-xl"></i></div>
+                                <div>
+                                    <h3 class="font-bold text-xl text-blue-900">Phone</h3>
+                                    <p class="text-gray-600">0759 102 078</p>
+                                    <p class="text-gray-600">0790 669 692</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start space-x-4">
+                                <div class="bg-blue-100 p-4 rounded-full text-blue-600"><i class="fas fa-map-marker-alt text-xl"></i></div>
+                                <div>
+                                    <h3 class="font-bold text-xl text-blue-900">Location</h3>
+                                    <p class="text-gray-600">Nairobi, Kenya</p>
+                                    <p class="text-gray-500 text-sm">Free delivery within Nairobi CBD</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start space-x-4">
+                                <div class="bg-blue-100 p-4 rounded-full text-blue-600"><i class="fab fa-whatsapp text-xl"></i></div>
+                                <div>
+                                    <h3 class="font-bold text-xl text-blue-900">WhatsApp</h3>
+                                    <a href="https://wa.me/254759102078" target="_blank" class="text-green-600 font-bold hover:underline">Chat with us</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- Components ---
+        function createProductCard(product) {
+            return `
+                <div class="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition duration-300 flex flex-col h-full group">
+                    <div class="relative h-74 overflow-hidden bg-gray-100 cursor-pointer" onclick="openProductModal(${product.id})">
+                        <img src="${product.image}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                        <div class="absolute top-4 right-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-sm font-bold text-blue-900 shadow-sm">
+                            5L
+                        </div>
+                    </div>
+                    <div class="p-6 flex-1 flex flex-col">
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="text-xl font-bold text-gray-800 cursor-pointer hover:text-blue-600" onclick="openProductModal(${product.id})">${product.name}</h3>
+                        </div>
+                        <p class="text-gray-500 text-sm mb-4 line-clamp-2">${product.desc}</p>
+                        <div class="mt-auto flex items-center justify-between">
+                            <span class="text-2xl font-bold text-blue-600">Ksh ${product.price}</span>
+                            <button onclick="addToCart(${product.id})" class="bg-blue-100 text-blue-600 p-3 rounded-full hover:bg-blue-600 hover:text-white transition">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- Cart Logic ---
+        function addToCart(id) {
+            const product = products.find(p => p.id === id);
+            const existing = cart.find(item => item.id === id);
+            
+            if(existing) {
+                existing.qty++;
+            } else {
+                cart.push({...product, qty: 1});
+            }
+            updateCartUI();
+            toggleCart(true); // Open cart to show feedback
+        }
+
+        function removeFromCart(id) {
+            cart = cart.filter(item => item.id !== id);
+            updateCartUI();
+        }
+
+        function changeQty(id, change) {
+            const item = cart.find(i => i.id === id);
+            if(item) {
+                item.qty += change;
+                if(item.qty <= 0) removeFromCart(id);
+                else updateCartUI();
+            }
+        }
+
+        function updateCartUI() {
+            const count = cart.reduce((sum, item) => sum + item.qty, 0);
+            const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            
+            // Badge
+            const badge = document.getElementById('cart-count');
+            badge.innerText = count;
+            badge.classList.remove('scale-0');
+            if(count === 0) badge.classList.add('scale-0');
+
+            // Items
+            const container = document.getElementById('cart-items');
+            if(cart.length === 0) {
+                container.innerHTML = '<div class="text-center text-gray-500 mt-10 flex flex-col items-center"><i class="fas fa-shopping-basket text-4xl mb-2 text-gray-300"></i>Your cart is empty</div>';
+            } else {
+                container.innerHTML = cart.map(item => `
+                    <div class="flex items-center gap-4 bg-white p-3 rounded-lg shadow-sm border">
+                        <img src="${item.image}" class="w-16 h-16 object-cover rounded-md">
+                        <div class="flex-1">
+                            <h4 class="font-bold text-sm text-gray-800">${item.name}</h4>
+                            <p class="text-blue-600 text-sm font-semibold">Ksh ${item.price}</p>
+                        </div>
+                        <div class="flex items-center bg-gray-100 rounded-lg">
+                            <button onclick="changeQty(${item.id}, -1)" class="px-3 py-1 text-gray-600 hover:bg-gray-200 rounded-l-lg">-</button>
+                            <span class="px-2 text-sm font-bold w-8 text-center">${item.qty}</span>
+                            <button onclick="changeQty(${item.id}, 1)" class="px-3 py-1 text-gray-600 hover:bg-gray-200 rounded-r-lg">+</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('cart-total').innerText = `Ksh ${total}`;
+        }
+
+        function toggleCart(forceOpen = false) {
+            const drawer = document.getElementById('cart-drawer');
+            const overlay = document.getElementById('cart-overlay');
+            
+            if (forceOpen || drawer.classList.contains('cart-hidden')) {
+                drawer.classList.remove('cart-hidden');
+                drawer.classList.add('cart-visible');
+                overlay.classList.remove('hidden');
+                setTimeout(() => overlay.classList.remove('opacity-0'), 10);
+            } else {
+                drawer.classList.add('cart-hidden');
+                drawer.classList.remove('cart-visible');
+                overlay.classList.add('opacity-0');
+                setTimeout(() => overlay.classList.add('hidden'), 300);
+            }
+        }
+
+        // --- Product Modal ---
+        function openProductModal(id) {
+            const p = products.find(x => x.id === id);
+            document.getElementById('modal-img').src = p.image;
+            document.getElementById('modal-title').innerText = p.name;
+            document.getElementById('modal-price').innerText = `Ksh ${p.price}`;
+            document.getElementById('modal-desc').innerText = p.desc;
+            document.getElementById('modal-add-btn').onclick = () => { addToCart(p.id); closeProductModal(); };
+            
+            const modal = document.getElementById('product-modal');
+            const content = document.getElementById('product-modal-content');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeProductModal() {
+            const modal = document.getElementById('product-modal');
+            const content = document.getElementById('product-modal-content');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        }
+
+        // --- Auth Modal ---
+        function toggleAuthModal() {
+            const modal = document.getElementById('auth-modal');
+            modal.classList.toggle('hidden');
+        }
+
+        function switchAuthTab(tab) {
+            const loginForm = document.getElementById('login-form');
+            const regForm = document.getElementById('register-form');
+            const loginTab = document.getElementById('tab-login');
+            const regTab = document.getElementById('tab-register');
+
+            if(tab === 'login') {
+                loginForm.classList.remove('hidden');
+                regForm.classList.add('hidden');
+                loginTab.classList.add('text-blue-600', 'border-b-2', 'border-blue-600');
+                loginTab.classList.remove('text-gray-400');
+                regTab.classList.remove('text-blue-600', 'border-b-2', 'border-blue-600');
+                regTab.classList.add('text-gray-400');
+            } else {
+                loginForm.classList.add('hidden');
+                regForm.classList.remove('hidden');
+                regTab.classList.add('text-blue-600', 'border-b-2', 'border-blue-600');
+                regTab.classList.remove('text-gray-400');
+                loginTab.classList.remove('text-blue-600', 'border-b-2', 'border-blue-600');
+                loginTab.classList.add('text-gray-400');
+            }
+        }
+
+        function handleAuth(e, type) {
+            e.preventDefault();
+            // Simulation
+            const formData = new FormData(e.target);
+            const email = formData.get('email'); // Assuming input name="email"
+            
+            currentUser = { email: email || 'user@example.com', name: 'Customer' };
+            toggleAuthModal();
+            alert(type === 'login' ? 'Logged in successfully!' : 'Account created!');
+            // In a real app, send to backend here
+        }
+
+        // --- Checkout & M-Pesa Simulation ---
+        function initiateCheckout() {
+            if(cart.length === 0) return alert("Cart is empty!");
+            
+            const phone = prompt("Enter M-Pesa Number (format: 2547XXXXXXXX):", "2547");
+            if(!phone || phone.length < 10) return alert("Invalid phone number");
+
+            const btn = document.querySelector('#cart-drawer button.bg-green-600');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            btn.disabled = true;
+
+            // Simulate Network Request
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                toggleCart();
+                showReceipt();
+                cart = []; // Clear cart
+                updateCartUI();
+            }, 2500);
+        }
+
+        function showReceipt() {
+            const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const date = new Date().toLocaleString();
+            const orderId = '#ORD-' + Math.floor(Math.random() * 10000);
+
+            document.getElementById('receipt-date').innerText = date;
+            document.getElementById('receipt-id').innerText = orderId;
+            document.getElementById('receipt-customer').innerText = currentUser ? currentUser.name : 'Guest';
+            document.getElementById('receipt-total').innerText = `Ksh ${total}`;
+            
+            const tbody = document.getElementById('receipt-items');
+            tbody.innerHTML = cart.map(item => `
+                <tr>
+                    <td class="py-2">${item.name}</td>
+                    <td class="py-2 text-center">${item.qty}</td>
+                    <td class="py-2 text-right">Ksh ${item.price * item.qty}</td>
+                </tr>
+            `).join('');
+
+            document.getElementById('receipt-modal').classList.remove('hidden');
+        }
+
+        // --- Initialization ---
+        window.onload = () => {
+            router('home');
+        };
+
+    </script>
+</body>
+</html>
